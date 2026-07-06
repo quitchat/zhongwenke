@@ -1,0 +1,14 @@
+{
+  "name": "diary-generator",
+  "version": "1.0.0",
+  "description": "Chinese diary Tianzi grid generator for teachers",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "openai": "^4.104.0"
+  }
+}

@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>拼音田字格练习纸生成器</title>
+    <style>
+        @font-face {
+            font-family: "PracticeChineseFont";
+            src:
+                url("fonts/simkai.ttf") format("truetype"),
+                url("/fonts/simkai.ttf") format("truetype"),
+                url("http://192.168.168.105:3000/fonts/simkai.ttf") format("truetype");
+            font-weight: normal;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        :root {
+            --box-size: 0.675in;
+            --guide-color: rgba(160, 0, 0, 0.28);
+            --border-color: rgba(120, 0, 0, 0.9);
+            --sample-color: rgba(0, 0, 0, 0.34);
+            --preview-scale: 1;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: "PracticeChineseFont", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "SimSun", Arial, sans-serif;
+            background: #f3f3f3;
+            color: #222;
+        }
+
+        .app {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 18px;
+        }
+
+        h1 {
+            margin: 0 0 14px 0;
+            font-size: 24px;
+        }
+
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .top-bar h1 {
+            margin: 0;
+        }
+
+        .nav-link {
+            display: inline-block;
+            padding: 7px 12px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            background: #fff;
+            color: #1f6feb;
+            text-decoration: none;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .nav-link:hover {
+            background: #f5f5f5;
+            text-decoration: underline;
+        }
+
+        .screen-only {
+            max-width: 8.5in;
+            margin: 0 auto;
+        }
+
+        .screen-panel {
+            background: #fff;
+            border: 1px solid #d8d8d8;
+            border-radius: 8px;
+            padding: 14px;
+            margin-bottom: 14px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+
+        .input-grid {
+            display: grid;
+            grid-template-columns: 1fr 170px;
+            gap: 14px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 210px;
+            font-size: 24px;
+            padding: 10px;
+            resize: vertical;
+            line-height: 1.4;
+        }
+
+        button {
+            width: 100%;
+            height: 38px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            border: 1px solid #aaa;
+            border-radius: 5px;
+            background: #f8f8f8;
+            font-size: 14px;
+        }
+
+        button.primary {
+            background: #1f6feb;
+            color: white;
+            border-color: #1f6feb;
+            font-weight: bold;
+        }
+
+        button:hover {
+            filter: brightness(0.97);
+        }
+
+        .row-count-card {
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 16px;
+            margin-top: 2px;
+        }
+
+        .options {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px 20px;
+        }
+
+        .option {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        select {
+            height: 30px;
+            min-width: 70px;
+        }
+
+        .hint {
+            font-size: 13px;
+            color: #666;
+            margin-top: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+        }
+
+        th,
+        td {
+            border: 1px solid #d0d0d0;
+            padding: 7px;
+            text-align: left;
+        }
+
+        th {
+            background: #f4f4f4;
+        }
+
+        td[contenteditable="true"] {
+            background: #fffef3;
+        }
+
+        .table-wrap {
+            max-height: 360px;
+            overflow: auto;
+        }
+
+        .print-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .print-actions button {
+            width: 150px;
+            margin-bottom: 0;
+        }
+
+        .print-preview-wrap {
+            width: 100%;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            margin: 20px auto;
+        }
+
+        .print-page {
+            width: 8.5in;
+            min-height: 11in;
+            margin: 0 auto;
+            background: #fff;
+            padding: 0.55in;
+            box-shadow: 0 0 8px rgba(0,0,0,0.2);
+            transform: scale(var(--preview-scale));
+            transform-origin: top center;
+            flex: 0 0 auto;
+        }
+
+        .sheet-header {
+            display: flex;
+            align-items: flex-end;
+            gap: 18px;
+            font-size: 17px;
+            margin-top: 18px;
+            margin-bottom: 28px;
+            white-space: nowrap;
+        }
+
+        .header-field {
+            display: inline-flex;
+            align-items: flex-end;
+            gap: 8px;
+            width: 33.3333%;
+        }
+
+        .header-line {
+            display: inline-block;
+            border-bottom: 1px solid #000;
+            height: 18px;
+            flex: 1 1 auto;
+        }
+
+        .name-line,
+        .date-line,
+        .score-line {
+            width: auto;
+        }
+
+        .sheet-flow {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            column-gap: 18px;
+            row-gap: 18px;
+        }
+
+        .word-block {
+            display: inline-flex;
+            flex-direction: column;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+
+        .pinyin-row,
+        .box-row {
+            display: flex;
+        }
+
+        .pinyin-cell {
+            width: var(--box-size);
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            line-height: 1;
+            white-space: nowrap;
+            font-family: Arial, "Segoe UI", sans-serif;
+        }
+
+        .tzg-box {
+            width: var(--box-size);
+            height: var(--box-size);
+            position: relative;
+            border-top: 1.2px solid var(--border-color);
+            border-right: 1.2px solid var(--border-color);
+            border-bottom: 1.2px solid var(--border-color);
+            border-left: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: "PracticeChineseFont", "KaiTi", "STKaiti", "SimKai", "SimSun", "Songti SC", serif;
+            font-size: calc(var(--box-size) * 0.75);
+            color: var(--sample-color);
+            overflow: hidden;
+            background: white;
+        }
+
+        .box-row .tzg-box:first-child {
+            border-left: 1.2px solid var(--border-color);
+        }
+
+
+        .guide-line {
+            position: absolute;
+            background: var(--guide-color);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .guide-line.vertical {
+            left: 50%;
+            top: 0;
+            width: 1px;
+            height: 100%;
+            transform: translateX(-0.5px);
+        }
+
+        .guide-line.horizontal {
+            left: 0;
+            top: 50%;
+            width: 100%;
+            height: 1px;
+            transform: translateY(-0.5px);
+        }
+
+        .guide-line.diagonal-a,
+        .guide-line.diagonal-b {
+            left: 50%;
+            top: 50%;
+            width: 142%;
+            height: 0;
+            background: transparent;
+            border-top: 1px dashed var(--guide-color);
+            transform-origin: center center;
+        }
+
+        .guide-line.diagonal-a {
+            transform: translate(-50%, -50%) rotate(45deg);
+        }
+
+        .guide-line.diagonal-b {
+            transform: translate(-50%, -50%) rotate(-45deg);
+        }
+
+        .sample-char {
+            position: relative;
+            z-index: 1;
+            transform: translateY(-1px);
+        }
+
+        @media screen and (max-width: 700px) {
+            .app {
+                width: 100%;
+                max-width: none;
+                padding: 10px;
+                overflow-x: hidden;
+            }
+
+            .screen-only {
+                max-width: none;
+                width: 100%;
+            }
+
+            h1 {
+                font-size: 20px;
+                line-height: 1.3;
+            }
+
+            .top-bar {
+                align-items: flex-start;
+            }
+
+            .nav-link {
+                padding: 6px 10px;
+                font-size: 13px;
+            }
+
+            .input-grid {
+                grid-template-columns: 1fr;
+            }
+
+            textarea {
+                min-height: 170px;
+                font-size: 22px;
+            }
+
+            .input-grid > div {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+
+            .input-grid button {
+                margin-bottom: 0;
+            }
+
+            .row-count-card {
+                grid-column: 1 / -1;
+                margin-top: 0;
+            }
+
+            .screen-panel {
+                padding: 10px;
+                margin-bottom: 10px;
+            }
+
+            .options {
+                gap: 10px 14px;
+            }
+
+            .option {
+                flex-wrap: wrap;
+            }
+
+            .table-wrap {
+                max-height: 300px;
+            }
+
+            th,
+            td {
+                padding: 6px;
+                font-size: 14px;
+            }
+
+            .print-actions {
+                justify-content: stretch;
+            }
+
+            .print-actions button {
+                width: 100%;
+            }
+
+            .print-preview-wrap {
+                margin: 10px auto;
+            }
+        }
+
+        @page {
+            size: Letter;
+            margin: 0;
+        }
+
+        @media print {
+            * {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            body {
+                background: #fff;
+            }
+
+            .app {
+                padding: 0;
+                max-width: none;
+            }
+
+            .screen-only {
+                display: none !important;
+            }
+
+            .print-preview-wrap {
+                display: block;
+                width: 8.5in;
+                overflow: visible;
+                margin: 0;
+            }
+
+            .print-page {
+                width: 8.5in;
+                min-height: 11in;
+                margin: 0;
+                padding: 0.45in;
+                box-shadow: none;
+                transform: none !important;
+                transform-origin: top left;
+            }
+
+            .sheet-flow {
+                row-gap: 18px;
+            }
+
+            .word-block {
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <div class="screen-only">
+            <div class="top-bar">
+                <h1>拼音田字格练习纸生成器</h1>
+                <a class="nav-link" href="diary.html">打开日记页面</a>
+            </div>
+
+            <div class="screen-panel">
+                <div class="input-grid">
+                    <textarea id="chineseInput" spellcheck="false"></textarea>
+
+                    <div>
+                        <button class="primary" id="generatePreviewButton">生成预览</button>
+                        <button id="clearButton">清空</button>
+
+                        <div class="row-count-card" id="rowCount">生词数：0</div>
+                    </div>
+                </div>
+
+                <div class="hint">
+                    每行输入一个中文生词或短语。下方可以手动修改拼音。联网时会使用 pinyin-pro 自动生成拼音；如果无法加载，会使用内置小词典。多音字请自行检查。支持数字声调写法：wo(3)、ai（4）、zhong(1)、ma(0)。
+                </div>
+            </div>
+
+            <div class="screen-panel">
+                <div class="options">
+                    <label class="option">
+                        田字格大小：
+                        <select id="boxScale">
+                            <option value="1" selected>标准</option>
+                            <option value="1.1666666667">1.2x</option>
+                            <option value="1.3333333333">1.4x</option>
+                            <option value="1.5">1.6x</option>
+                            <option value="1.6666666667">1.8x</option>
+                            <option value="1.8333333333">2.0x</option>
+                        </select>
+                    </label>
+
+                    <label class="option">
+                        重复次数：
+                        <select id="repeats">
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4" selected>4</option>
+                            <option value="5">5</option>
+                            <option value="6">6</option>
+                            <option value="8">8</option>
+                            <option value="10">10</option>
+                        </select>
+                    </label>
+
+                    <label class="option">
+                        显示范字次数：
+                        <select id="sampleRepeatCount">
+                            <option value="0">0</option>
+                            <option value="1">1</option>
+                            <option value="2" selected>2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5">5</option>
+                            <option value="6">6</option>
+                            <option value="8">8</option>
+                            <option value="10">10</option>
+                        </select>
+                    </label>
+
+                    <label class="option">
+                        <input type="checkbox" id="showDiagonal" checked>
+                        显示斜线辅助线
+                    </label>
+                </div>
+            </div>
+
+            <div class="screen-panel">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 260px;">中文词语 / 短语</th>
+                                <th>拼音</th>
+                            </tr>
+                        </thead>
+                        <tbody id="previewTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="screen-panel print-actions">
+                <button id="printButton" class="primary">打印 / 保存 PDF</button>
+            </div>
+        </div>
+
+        <div class="print-preview-wrap" id="printPreviewWrap">
+            <div id="printPage" class="print-page">
+            <div class="sheet-header">
+                <span class="header-field">姓名 <span class="header-line name-line"></span></span>
+                <span class="header-field">日期 <span class="header-line date-line"></span></span>
+                <span class="header-field">分数 <span class="header-line score-line"></span></span>
+            </div>
+
+            <div id="sheetFlow" class="sheet-flow"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3.18.2/dist/index.js"></script>
+
+    <script>
+        const STANDARD_BOX_SIZE_IN = 0.675;
+
+        const chineseInput = document.getElementById("chineseInput");
+        const generatePreviewButton = document.getElementById("generatePreviewButton");
+        const clearButton = document.getElementById("clearButton");
+        const printButton = document.getElementById("printButton");
+        const previewTableBody = document.getElementById("previewTableBody");
+        const sheetFlow = document.getElementById("sheetFlow");
+        const printPage = document.getElementById("printPage");
+        const rowCount = document.getElementById("rowCount");
+        const boxScale = document.getElementById("boxScale");
+        const repeatsSelect = document.getElementById("repeats");
+        const sampleRepeatCountSelect = document.getElementById("sampleRepeatCount");
+        const showDiagonal = document.getElementById("showDiagonal");
+
+        function isChineseCharacter(char) {
+            return /[\u3400-\u9fff]/.test(char);
+        }
+
+        function keepChineseCharacters(text) {
+            let result = "";
+
+            for (const char of text) {
+                if (isChineseCharacter(char)) {
+                    result += char;
+                }
+            }
+
+            return result;
+        }
+
+        function getKnown拼音(char) {
+            const map = {
+                "一": "yī",
+                "二": "èr",
+                "三": "sān",
+                "四": "sì",
+                "五": "wǔ",
+                "六": "liù",
+                "七": "qī",
+                "八": "bā",
+                "九": "jiǔ",
+                "十": "shí",
+                "我": "wǒ",
+                "你": "nǐ",
+                "他": "tā",
+                "她": "tā",
+                "它": "tā",
+                "们": "men",
+                "的": "de",
+                "是": "shì",
+                "不": "bù",
+                "了": "le",
+                "在": "zài",
+                "有": "yǒu",
+                "和": "hé",
+                "爱": "ài",
+                "中": "zhōng",
+                "文": "wén",
+                "好": "hǎo",
+                "信": "xìn",
+                "男": "nán",
+                "女": "nǚ",
+                "号": "hào",
+                "妈": "mā",
+                "爸": "bà",
+                "哥": "gē",
+                "姐": "jiě",
+                "弟": "dì",
+                "妹": "mèi",
+                "家": "jiā",
+                "老": "lǎo",
+                "师": "shī",
+                "学": "xué",
+                "校": "xiào",
+                "生": "shēng",
+                "日": "rì",
+                "快": "kuài",
+                "乐": "lè",
+                "谢": "xiè",
+                "再": "zài",
+                "见": "jiàn",
+                "早": "zǎo",
+                "上": "shàng",
+                "晚": "wǎn",
+                "安": "ān",
+                "国": "guó",
+                "人": "rén",
+                "大": "dà",
+                "小": "xiǎo",
+                "多": "duō",
+                "少": "shǎo",
+                "天": "tiān",
+                "气": "qì",
+                "水": "shuǐ",
+                "火": "huǒ",
+                "山": "shān",
+                "月": "yuè",
+                "木": "mù",
+                "金": "jīn",
+                "土": "tǔ",
+                "车": "chē",
+                "书": "shū",
+                "笔": "bǐ",
+                "门": "mén",
+                "口": "kǒu",
+                "手": "shǒu",
+                "眼": "yǎn",
+                "耳": "ěr",
+                "心": "xīn",
+                "吃": "chī",
+                "喝": "hē",
+                "看": "kàn",
+                "说": "shuō",
+                "去": "qù",
+                "来": "lái",
+                "请": "qǐng",
+                "问": "wèn",
+                "什": "shén",
+                "么": "me",
+                "名": "míng",
+                "字": "zì",
+                "年": "nián",
+                "级": "jí",
+                "分": "fēn",
+                "数": "shù",
+                "期": "qī",
+                "姓": "xìng"
+            };
+
+            return map[char] || "";
+        }
+
+        function auto拼音(text) {
+            if (!text) {
+                return "";
+            }
+
+            if (window.pinyinPro && typeof window.pinyinPro.pinyin === "function") {
+                try {
+                    const result = window.pinyinPro.pinyin(text, {
+                        type: "array",
+                        toneType: "symbol",
+                        nonZh: "removed"
+                    });
+
+                    if (Array.isArray(result) && result.length > 0) {
+                        return result.join(" ");
+                    }
+                } catch (e) {
+                    console.warn("pinyin-pro failed. Falling back to built-in map.", e);
+                }
+            }
+
+            return auto拼音Fallback(text);
+        }
+
+        function auto拼音Fallback(text) {
+            const parts = [];
+
+            for (const char of text) {
+                if (isChineseCharacter(char)) {
+                    const pinyin = getKnown拼音(char);
+                    parts.push(pinyin || char);
+                }
+            }
+
+            return parts.join(" ");
+        }
+
+        function generatePreview() {
+            previewTableBody.innerHTML = "";
+
+            const lines = chineseInput.value
+                .replace(/\r\n/g, "\n")
+                .replace(/\r/g, "\n")
+                .split("\n");
+
+            for (const rawLine of lines) {
+                const text = keepChineseCharacters(rawLine.trim());
+
+                if (!text) {
+                    continue;
+                }
+
+                const tr = document.createElement("tr");
+
+                const textTd = document.createElement("td");
+                textTd.contentEditable = "true";
+                textTd.textContent = text;
+
+                const pinyinTd = document.createElement("td");
+                pinyinTd.contentEditable = "true";
+                pinyinTd.textContent = auto拼音(text);
+
+                tr.appendChild(textTd);
+                tr.appendChild(pinyinTd);
+                previewTableBody.appendChild(tr);
+            }
+
+            saveLastInput();
+            renderSheet();
+        }
+
+        function getPreviewItems() {
+            const items = [];
+            const rows = previewTableBody.querySelectorAll("tr");
+
+            for (const row of rows) {
+                const cells = row.querySelectorAll("td");
+
+                if (cells.length < 2) {
+                    continue;
+                }
+
+                const text = keepChineseCharacters(cells[0].textContent.trim());
+                const pinyin = cells[1].textContent.trim();
+
+                if (!text) {
+                    continue;
+                }
+
+                items.push({
+                    text,
+                    pinyin
+                });
+            }
+
+            return items;
+        }
+
+        function convertNumbered拼音ToToneMarks(input) {
+            if (!input) {
+                return "";
+            }
+
+            return input.replace(/([A-Za-züÜvV:]+)[\(（]([0-4])[\)）]/g, function(match, syllable, toneText) {
+                return convertSyllable(syllable, parseInt(toneText, 10));
+            });
+        }
+
+        function convertSyllable(syllable, tone) {
+            if (!syllable) {
+                return "";
+            }
+
+            syllable = syllable
+                .replace(/u:/g, "ü")
+                .replace(/U:/g, "Ü")
+                .replace(/v/g, "ü")
+                .replace(/V/g, "Ü");
+
+            if (tone === 0) {
+                return syllable;
+            }
+
+            const index = getToneMarkIndex(syllable);
+
+            if (index < 0) {
+                return syllable;
+            }
+
+            const marked = getMarkedVowel(syllable[index], tone);
+
+            return syllable.substring(0, index) + marked + syllable.substring(index + 1);
+        }
+
+        function getToneMarkIndex(syllable) {
+            let index = syllable.search(/[aA]/);
+
+            if (index >= 0) {
+                return index;
+            }
+
+            index = syllable.search(/[eE]/);
+
+            if (index >= 0) {
+                return index;
+            }
+
+            const ouIndex = syllable.toLowerCase().indexOf("ou");
+
+            if (ouIndex >= 0) {
+                return ouIndex;
+            }
+
+            for (let i = syllable.length - 1; i >= 0; i--) {
+                if ("aeiouüAEIOUÜ".indexOf(syllable[i]) >= 0) {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        function getMarkedVowel(vowel, tone) {
+            const marks = {
+                "a": "āáǎà",
+                "A": "ĀÁǍÀ",
+                "e": "ēéěè",
+                "E": "ĒÉĚÈ",
+                "i": "īíǐì",
+                "I": "ĪÍǏÌ",
+                "o": "ōóǒò",
+                "O": "ŌÓǑÒ",
+                "u": "ūúǔù",
+                "U": "ŪÚǓÙ",
+                "ü": "ǖǘǚǜ",
+                "Ü": "ǕǗǙǛ"
+            };
+
+            if (!marks[vowel]) {
+                return vowel;
+            }
+
+            return marks[vowel][tone - 1];
+        }
+
+        function get拼音Parts(text, pinyinText) {
+            const result = [];
+
+            if (!pinyinText) {
+                return result;
+            }
+
+            const tokens = pinyinText.trim().split(/\s+/);
+
+            for (const token of tokens) {
+                const parsed = parse拼音Token(token);
+
+                for (const part of parsed) {
+                    result.push(part);
+                }
+            }
+
+            return result;
+        }
+
+        function parse拼音Token(token) {
+            if (!token) {
+                return [];
+            }
+
+            const matches = token.match(/[A-Za-züÜvV:]+[\(（][0-4][\)）]/g);
+
+            if (!matches || matches.length === 0) {
+                return [token];
+            }
+
+            const combined = matches.join("");
+
+            if (combined === token) {
+                return matches;
+            }
+
+            return [token];
+        }
+
+        function appendGuideLine(box, className) {
+            const line = document.createElement("span");
+            line.className = "guide-line " + className;
+            box.appendChild(line);
+        }
+
+        function getRepeats() {
+            const value = parseInt(repeatsSelect.value, 10);
+
+            if (isNaN(value) || value < 1) {
+                return 4;
+            }
+
+            return value;
+        }
+
+        function getSampleRepeatCount() {
+            const repeats = getRepeats();
+            let value = parseInt(sampleRepeatCountSelect.value, 10);
+
+            if (isNaN(value) || value < 0) {
+                value = 0;
+            }
+
+            if (value > repeats) {
+                value = repeats;
+            }
+
+            return value;
+        }
+
+        function getBoxSizeIn() {
+            const scale = parseFloat(boxScale.value);
+
+            if (isNaN(scale) || scale <= 0) {
+                return STANDARD_BOX_SIZE_IN;
+            }
+
+            return STANDARD_BOX_SIZE_IN * scale;
+        }
+
+        function setSampleRepeatCountToHalfOfRepeats() {
+            const half = Math.floor(getRepeats() / 2);
+            sampleRepeatCountSelect.value = String(half);
+
+            if (sampleRepeatCountSelect.value !== String(half)) {
+                sampleRepeatCountSelect.value = "0";
+            }
+        }
+
+        function ensureSampleRepeatCountIsValid() {
+            const repeats = getRepeats();
+            const sampleRepeatCount = getSampleRepeatCount();
+
+            if (sampleRepeatCount > repeats) {
+                sampleRepeatCountSelect.value = String(repeats);
+            }
+        }
+
+        function updatePreviewScale() {
+            if (!printPage) {
+                return;
+            }
+
+            if (window.matchMedia && window.matchMedia("print").matches) {
+                document.documentElement.style.setProperty("--preview-scale", "1");
+                return;
+            }
+
+            const availableWidth = Math.max(280, window.innerWidth - 20);
+            const pageWidth = 816;
+            const scale = Math.min(1, availableWidth / pageWidth);
+
+            document.documentElement.style.setProperty("--preview-scale", scale.toString());
+        }
+
+        function renderSheet() {
+            ensureSampleRepeatCountIsValid();
+            saveOptions();
+
+            const items = getPreviewItems();
+            const repeats = getRepeats();
+            const sampleRepeatCount = getSampleRepeatCount();
+            const boxSizeIn = getBoxSizeIn();
+
+            document.documentElement.style.setProperty("--box-size", boxSizeIn + "in");
+
+            sheetFlow.innerHTML = "";
+
+            for (const item of items) {
+                for (let repeatIndex = 0; repeatIndex < repeats; repeatIndex++) {
+                    const showSample = repeatIndex < sampleRepeatCount;
+                    const block = createWordBlock(item, showSample);
+
+                    sheetFlow.appendChild(block);
+                }
+            }
+
+            updateRowCount();
+            updatePreviewScale();
+        }
+
+        function createWordBlock(item, showSample) {
+            const wordBlock = document.createElement("div");
+            wordBlock.className = "word-block";
+
+            const pinyinRow = document.createElement("div");
+            pinyinRow.className = "pinyin-row";
+
+            const boxRow = document.createElement("div");
+            boxRow.className = "box-row";
+
+            const pinyinParts = get拼音Parts(item.text, item.pinyin);
+
+            for (let i = 0; i < item.text.length; i++) {
+                const pinyinCell = document.createElement("div");
+                pinyinCell.className = "pinyin-cell";
+
+                if (i < pinyinParts.length) {
+                    pinyinCell.textContent = convertNumbered拼音ToToneMarks(pinyinParts[i]);
+                }
+
+                const box = document.createElement("div");
+                box.className = "tzg-box";
+
+                appendGuideLine(box, "vertical");
+                appendGuideLine(box, "horizontal");
+
+                if (showDiagonal.checked) {
+                    appendGuideLine(box, "diagonal-a");
+                    appendGuideLine(box, "diagonal-b");
+                }
+
+                if (showSample) {
+                    const span = document.createElement("span");
+                    span.className = "sample-char";
+                    span.textContent = item.text[i];
+                    box.appendChild(span);
+                }
+
+                pinyinRow.appendChild(pinyinCell);
+                boxRow.appendChild(box);
+            }
+
+            wordBlock.appendChild(pinyinRow);
+            wordBlock.appendChild(boxRow);
+
+            return wordBlock;
+        }
+
+        function updateRowCount() {
+            const items = getPreviewItems();
+
+            rowCount.textContent = "生词数：" + items.length;
+        }
+
+        function saveOptions() {
+            try {
+                const options = {
+                    boxScale: boxScale.value,
+                    repeats: repeatsSelect.value,
+                    sampleRepeatCount: sampleRepeatCountSelect.value,
+                    showDiagonal: showDiagonal.checked
+                };
+
+                localStorage.setItem("ChinesePracticeSheet.Options", JSON.stringify(options));
+            } catch (e) {
+            }
+        }
+
+        function loadOptions() {
+            try {
+                const value = localStorage.getItem("ChinesePracticeSheet.Options");
+
+                if (!value) {
+                    return;
+                }
+
+                const options = JSON.parse(value);
+
+                if (options.boxScale !== undefined) {
+                    setSelectValueIfExists(boxScale, options.boxScale);
+                }
+
+                if (options.repeats !== undefined) {
+                    setSelectValueIfExists(repeatsSelect, options.repeats);
+                }
+
+                if (options.sampleRepeatCount !== undefined) {
+                    setSelectValueIfExists(sampleRepeatCountSelect, options.sampleRepeatCount);
+                }
+
+                if (options.showDiagonal !== undefined) {
+                    showDiagonal.checked = options.showDiagonal === true;
+                }
+            } catch (e) {
+            }
+        }
+
+        function setSelectValueIfExists(selectElement, value) {
+            const stringValue = String(value);
+
+            for (const option of selectElement.options) {
+                if (option.value === stringValue) {
+                    selectElement.value = stringValue;
+                    return;
+                }
+            }
+        }
+
+        function saveLastInput() {
+            try {
+                localStorage.setItem("ChinesePracticeSheet.LastChineseInput", chineseInput.value);
+            } catch (e) {
+            }
+        }
+
+        function loadLastInput() {
+            try {
+                const value = localStorage.getItem("ChinesePracticeSheet.LastChineseInput");
+
+                if (value && value.trim()) {
+                    chineseInput.value = value;
+                }
+            } catch (e) {
+            }
+        }
+
+        generatePreviewButton.addEventListener("click", generatePreview);
+
+        clearButton.addEventListener("click", function() {
+            chineseInput.value = "";
+            previewTableBody.innerHTML = "";
+            saveLastInput();
+            renderSheet();
+        });
+
+        printButton.addEventListener("click", function() {
+            renderSheet();
+            printWithoutBrowserTitle();
+        });
+
+        function printWithoutBrowserTitle() {
+            const originalTitle = document.title;
+
+            document.title = "";
+
+            setTimeout(function() {
+                window.print();
+
+                setTimeout(function() {
+                    document.title = originalTitle;
+                }, 500);
+            }, 50);
+        }
+
+        boxScale.addEventListener("change", function() {
+            saveOptions();
+            renderSheet();
+        });
+
+        repeatsSelect.addEventListener("change", function() {
+            setSampleRepeatCountToHalfOfRepeats();
+            saveOptions();
+            renderSheet();
+        });
+
+        sampleRepeatCountSelect.addEventListener("change", function() {
+            saveOptions();
+            renderSheet();
+        });
+        showDiagonal.addEventListener("change", function() {
+            saveOptions();
+            renderSheet();
+        });
+
+        previewTableBody.addEventListener("input", renderSheet);
+        window.addEventListener("resize", function() {
+            updateRowCount();
+            updatePreviewScale();
+        });
+
+        window.addEventListener("orientationchange", updatePreviewScale);
+
+        loadLastInput();
+        loadOptions();
+        generatePreview();
+        renderSheet();
+        updatePreviewScale();
+    </script>
+</body>
+</html>

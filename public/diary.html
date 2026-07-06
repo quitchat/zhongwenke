@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>日记田字格练习</title>
+
+    <style>
+        @font-face {
+            font-family: "PracticeChineseFont";
+            src:
+                url("fonts/simkai.ttf") format("truetype"),
+                url("/fonts/simkai.ttf") format("truetype"),
+                url("http://192.168.168.105:3000/fonts/simkai.ttf") format("truetype");
+            font-weight: normal;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        :root {
+            --preview-scale: 1;
+            --diary-pinyin-height: 22px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "PracticeChineseFont", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "SimSun", Arial, sans-serif;
+            background: #f3f3f3;
+            color: #222222;
+        }
+
+        .app {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 18px;
+        }
+
+        .screen-only {
+            width: 8.5in;
+            max-width: 100%;
+            margin: 0 auto;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 24px;
+        }
+
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .nav-link {
+            display: inline-block;
+            padding: 7px 12px;
+            border: 1px solid #cccccc;
+            border-radius: 5px;
+            background: #ffffff;
+            color: #1f6feb;
+            text-decoration: none;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .nav-link:hover {
+            background: #f5f5f5;
+            text-decoration: underline;
+        }
+
+        .screen-panel {
+            background: #ffffff;
+            border: 1px solid #d8d8d8;
+            border-radius: 8px;
+            padding: 14px;
+            margin-bottom: 14px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+
+        .control-row {
+            display: block;
+        }
+
+        .status-text {
+            display: block;
+            font-size: 14px;
+            color: #666666;
+            margin-bottom: 10px;
+        }
+
+        .controls {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .option {
+            grid-column: 1 / -1;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 15px;
+            white-space: nowrap;
+        }
+
+        select {
+            height: 34px;
+            width: 100%;
+            min-width: 90px;
+            padding: 4px 8px;
+            border: 1px solid #aaaaaa;
+            border-radius: 5px;
+            background: #ffffff;
+            font-size: 14px;
+        }
+
+        input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+        }
+
+        button {
+            width: 100%;
+            height: 36px;
+            min-width: 110px;
+            padding: 0 14px;
+            cursor: pointer;
+            border: 1px solid #aaaaaa;
+            border-radius: 5px;
+            background: #f8f8f8;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        button.primary {
+            background: #1f6feb;
+            color: #ffffff;
+            border-color: #1f6feb;
+            font-weight: bold;
+        }
+
+        button:hover {
+            filter: brightness(0.97);
+        }
+
+        button:disabled,
+        select:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .hint {
+            margin-top: 8px;
+            font-size: 13px;
+            color: #666666;
+            line-height: 1.5;
+        }
+
+        .print-preview-wrap {
+            width: 100%;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            margin: 20px auto;
+        }
+
+        .print-page {
+            width: 8.5in;
+            min-height: 11in;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 0.45in;
+            box-shadow: 0 0 8px rgba(0, 0, 0, 0.2);
+            transform: scale(var(--preview-scale));
+            transform-origin: top center;
+            flex: 0 0 auto;
+        }
+
+        .sheet-header {
+            display: block;
+        }
+
+        .sheet-header-inner {
+            display: flex;
+            align-items: flex-end;
+            gap: 18px;
+            font-size: 20px;
+            font-weight: bold;
+            margin-top: 18px;
+            margin-bottom: 24px;
+            white-space: nowrap;
+        }
+
+        .header-field {
+            display: inline-flex;
+            align-items: flex-end;
+            gap: 8px;
+            width: 50%;
+        }
+
+        .header-line {
+            display: inline-block;
+            border-bottom: 2px solid #000000;
+            height: 20px;
+            flex: 1 1 auto;
+        }
+
+        .sheet-content {
+            display: block;
+        }
+
+        .picture-section {
+            border: 2px solid #333333;
+            padding: 10px;
+            margin-bottom: 14px;
+            display: grid;
+            grid-template-columns: 40% 1fr;
+            gap: 18px;
+            align-items: stretch;
+            min-height: 245px;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .picture-box {
+            width: 100%;
+            height: 220px;
+            border: 1px solid #aaaaaa;
+            background: #fafafa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            print-color-adjust: exact;
+            -webkit-print-color-adjust: exact;
+        }
+
+        .picture-box.has-image {
+            border: none;
+            background: transparent;
+        }
+
+        .picture-box img {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: cover;
+        }
+
+        .image-placeholder {
+            padding: 12px;
+            font-size: 15px;
+            color: #777777;
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        .diary-side {
+            min-height: 220px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .diary-side-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .generated-text {
+            font-size: 20px;
+            line-height: 1.7;
+            padding: 8px 10px;
+            border: 1px dashed #999999;
+            background: #fbfbfb;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .generated-text[data-source="ai"] {
+            border-color: #5c9f63;
+            background: #fbfffb;
+        }
+
+        .generated-text[data-source="loading"] {
+            border-color: #999999;
+            background: #f7f7f7;
+        }
+
+        .generated-text[data-source="default"] {
+            border-color: #999999;
+            background: #fbfbfb;
+        }
+
+        .grid-area {
+            display: block;
+        }
+
+        .grid-area.hide-pinyin .pinyin-cell {
+            display: none;
+        }
+
+        .grid-row {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .char-block {
+            width: 100%;
+            display: inline-flex;
+            flex-direction: column;
+            margin-right: -1px;
+            margin-bottom: -1px;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .pinyin-cell {
+            width: 100%;
+            height: var(--diary-pinyin-height);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 1px;
+            transform: translateY(-1px);
+            font-family: Arial, "Segoe UI", sans-serif;
+            font-size: 14px;
+            line-height: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            color: #333333;
+        }
+
+        .tian-cell {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            border: 1px solid #555555;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: "PracticeChineseFont", "KaiTi", "STKaiti", "SimKai", "SimSun", "Songti SC", serif;
+            font-size: 35px;
+            color: rgba(0, 0, 0, 0.22);
+            line-height: 1;
+            overflow: hidden;
+            background: #ffffff;
+            print-color-adjust: exact;
+            -webkit-print-color-adjust: exact;
+        }
+
+        .tian-cell::before {
+            content: "";
+            position: absolute;
+            left: 50%;
+            top: 0;
+            height: 100%;
+            border-left: 1px dashed #c9c9c9;
+        }
+
+        .tian-cell::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 50%;
+            width: 100%;
+            border-top: 1px dashed #c9c9c9;
+        }
+
+        .diagonal-1,
+        .diagonal-2 {
+            position: absolute;
+            left: -12px;
+            top: 50%;
+            width: 142%;
+            height: 0;
+            border-top: 1px dashed #dddddd;
+            pointer-events: none;
+        }
+
+        .diagonal-1 {
+            transform: translateY(-50%) rotate(45deg);
+        }
+
+        .diagonal-2 {
+            transform: translateY(-50%) rotate(-45deg);
+        }
+
+        .punctuation-cell {
+            font-size: 28px;
+        }
+
+        @media screen and (max-width: 700px) {
+            .app {
+                width: 100%;
+                max-width: none;
+                padding: 10px;
+                overflow-x: hidden;
+            }
+
+            .screen-only {
+                width: 100%;
+                max-width: none;
+            }
+
+            h1 {
+                font-size: 20px;
+                line-height: 1.3;
+            }
+
+            .top-bar {
+                align-items: flex-start;
+            }
+
+            .nav-link {
+                padding: 6px 10px;
+                font-size: 13px;
+            }
+
+            .screen-panel {
+                padding: 10px;
+                margin-bottom: 10px;
+            }
+
+            .print-preview-wrap {
+                margin: 10px auto;
+            }
+        }
+
+        @page {
+            size: Letter;
+            margin: 0;
+        }
+
+        @media print {
+            * {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            :root {
+                --diary-pinyin-height: 21px;
+            }
+
+            html,
+            body {
+                margin: 0;
+                padding: 0;
+                background: #ffffff;
+            }
+
+            .app {
+                padding: 0;
+                max-width: none;
+            }
+
+            .screen-only {
+                display: none !important;
+            }
+
+            .print-preview-wrap {
+                display: block;
+                width: auto;
+                overflow: visible;
+                margin: 0;
+            }
+
+            .print-page {
+                display: table;
+                width: 100%;
+                min-height: auto;
+                margin: 0;
+                padding: 0;
+                box-shadow: none;
+                transform: none;
+                background: #ffffff;
+                border-collapse: collapse;
+            }
+
+            .sheet-header {
+                display: table-header-group;
+            }
+
+            .sheet-header-inner {
+                display: flex;
+                align-items: flex-end;
+                gap: 18px;
+                font-size: 20px;
+                font-weight: bold;
+                margin-top: 0;
+                margin-bottom: 22px;
+                padding: 0.35in 0.35in 0 0.35in;
+                white-space: nowrap;
+                background: #ffffff;
+            }
+
+            .sheet-content {
+                display: table-row-group;
+            }
+
+            .sheet-content-inner {
+                display: block;
+                padding: 0 0.35in 0.35in 0.35in;
+            }
+
+            .picture-section {
+                grid-template-columns: 40% 1fr;
+                min-height: 235px;
+                margin-bottom: 12px;
+            }
+
+            .picture-box {
+                width: 100%;
+                height: 210px;
+            }
+
+            .picture-box img {
+                width: 100%;
+                height: 100%;
+            }
+
+            .diary-side {
+                min-height: 210px;
+            }
+
+            .generated-text {
+                margin-bottom: 0;
+            }
+
+            .grid-area {
+                display: block;
+            }
+
+            .grid-row {
+                display: grid;
+                grid-template-columns: repeat(12, 1fr);
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+
+            .char-block {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+
+            .tian-cell {
+                font-size: 33px;
+            }
+
+            .pinyin-cell {
+                font-size: 13px;
+                padding-bottom: 1px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app">
+        <div class="screen-only">
+            <div class="top-bar">
+                <h1>日记田字格练习纸生成器</h1>
+                <a class="nav-link" href="pinyinlianxi.html">打开拼音练习页面</a>
+            </div>
+
+            <div class="screen-panel">
+                <div class="control-row">
+                    <span class="status-text" id="statusText">请选择字数，点击生成。</span>
+
+                    <div class="controls">
+                        <label class="option">
+                            字数：
+                            <select id="wordRangeSelect">
+                                <option value="50-70" selected>50-70字</option>
+                                <option value="70-90">70-90字</option>
+                                <option value="90-120">90-120字</option>
+                            </select>
+                        </label>
+
+                        <label class="option">
+                            <input type="checkbox" id="showPinyin" checked>
+                            显示拼音
+                        </label>
+
+                        <button type="button" class="primary" id="generateButton" onclick="generateDiary()">生成日记</button>
+                        <button type="button" id="printButton" onclick="printCurrentPage()">打印 / 保存 PDF</button>
+                    </div>
+                </div>
+
+                <div class="hint">
+                    生成后会自动显示图片、日记文字和田字格描红内容。可以多次点击“生成日记”刷新内容。
+                </div>
+            </div>
+        </div>
+
+        <div class="print-preview-wrap" id="printPreviewWrap">
+            <div id="printPage" class="print-page">
+                <div class="sheet-header">
+                    <div class="sheet-header-inner">
+                        <span class="header-field">姓名 <span class="header-line name-line"></span></span>
+                        <span class="header-field">日期 <span class="header-line date-line"></span></span>
+                    </div>
+                </div>
+
+                <div class="sheet-content">
+                    <div class="sheet-content-inner">
+                        <div class="picture-section">
+                            <div class="picture-box" id="pictureBox">
+                                <div class="image-placeholder">图片将在日记生成后出现</div>
+                            </div>
+
+                            <div class="diary-side">
+                                <div class="diary-side-title">看图写日记</div>
+
+                                <div class="generated-text" id="generatedText" data-source="default">
+                                    请点击上方“生成日记”按钮。
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid-area" id="gridArea"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3.18.2/dist/index.js"></script>
+
+    <script>
+        var printPage = document.getElementById("printPage");
+        var showPinyin = document.getElementById("showPinyin");
+        var currentDiaryText = "";
+
+        function updatePreviewScale() {
+            if (!printPage) {
+                return;
+            }
+
+            if (window.matchMedia && window.matchMedia("print").matches) {
+                document.documentElement.style.setProperty("--preview-scale", "1");
+                return;
+            }
+
+            var availableWidth = Math.max(280, window.innerWidth - 20);
+            var pageWidth = 816;
+            var scale = Math.min(1, availableWidth / pageWidth);
+
+            document.documentElement.style.setProperty("--preview-scale", scale.toString());
+        }
+
+        async function generateDiary() {
+            var button = document.getElementById("generateButton");
+            var printButton = document.getElementById("printButton");
+            var wordRangeSelect = document.getElementById("wordRangeSelect");
+            var statusText = document.getElementById("statusText");
+            var generatedText = document.getElementById("generatedText");
+            var pictureBox = document.getElementById("pictureBox");
+            var wordRange = wordRangeSelect.value;
+
+            try {
+                button.disabled = true;
+                printButton.disabled = true;
+                wordRangeSelect.disabled = true;
+
+                button.textContent = "生成中...";
+                statusText.textContent = "正在生成日记和图片...";
+
+                pictureBox.classList.remove("has-image");
+                pictureBox.innerHTML = '<div class="image-placeholder">正在生成图片...</div>';
+
+                generatedText.textContent = "正在生成...";
+                generatedText.setAttribute("data-source", "loading");
+                document.getElementById("gridArea").innerHTML = "";
+                currentDiaryText = "";
+
+                var response = await fetch("/api/generate-diary", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        wordRange: wordRange
+                    })
+                });
+
+                var resultText = await response.text();
+                var result = null;
+
+                try {
+                    result = JSON.parse(resultText);
+                } catch (parseError) {
+                    throw new Error("服务器没有返回 JSON。");
+                }
+
+                if (!response.ok) {
+                    throw new Error(result.error || "服务器返回错误：" + response.status);
+                }
+
+                if (!result.ok) {
+                    throw new Error(result.error || "生成失败。");
+                }
+
+                pictureBox.innerHTML = '<img src="' + result.imageUrl + '" alt="生成图片" />';
+                pictureBox.classList.add("has-image");
+
+                currentDiaryText = result.text;
+                generatedText.textContent = result.text;
+                generatedText.setAttribute("data-source", "ai");
+
+                renderTianGrid(result.text);
+                updatePreviewScale();
+
+                statusText.textContent = "日记和图片已生成，可继续生成或打印。";
+            } catch (err) {
+                alert(err.message || "生成失败，请检查 Node 服务和 OpenAI API Key。");
+
+                statusText.textContent = "生成失败。";
+                generatedText.textContent = "生成失败，请重新点击“生成日记”。";
+                generatedText.setAttribute("data-source", "default");
+
+                pictureBox.classList.remove("has-image");
+                pictureBox.innerHTML = '<div class="image-placeholder">图片生成失败</div>';
+            } finally {
+                button.disabled = false;
+                printButton.disabled = false;
+                wordRangeSelect.disabled = false;
+                button.textContent = "生成日记";
+            }
+        }
+
+        function printCurrentPage() {
+            var generatedText = document.getElementById("generatedText");
+            var source = generatedText.getAttribute("data-source");
+
+            if (source !== "ai") {
+                var ok = confirm("当前不是生成的日记。是否仍然打印？");
+
+                if (!ok) {
+                    return;
+                }
+            }
+
+            printWithoutBrowserTitle();
+        }
+
+        function printWithoutBrowserTitle() {
+            var originalTitle = document.title;
+
+            document.title = "";
+
+            setTimeout(function() {
+                window.print();
+
+                setTimeout(function() {
+                    document.title = originalTitle;
+                }, 500);
+            }, 50);
+        }
+
+        function renderTianGrid(text) {
+            var gridArea = document.getElementById("gridArea");
+            var pinyinParts = getPinyinParts(text);
+            var row = null;
+            var visibleIndex = 0;
+
+            gridArea.innerHTML = "";
+
+            if (showPinyin.checked) {
+                gridArea.classList.remove("hide-pinyin");
+            } else {
+                gridArea.classList.add("hide-pinyin");
+            }
+
+            for (var i = 0; i < text.length; i++) {
+                var ch = text.charAt(i);
+
+                if (ch === "\n" || ch === "\r" || ch === " ") {
+                    continue;
+                }
+
+                if (visibleIndex % 12 === 0) {
+                    row = document.createElement("div");
+                    row.className = "grid-row";
+                    gridArea.appendChild(row);
+                }
+
+                var block = document.createElement("div");
+                block.className = "char-block";
+
+                var pinyinCell = document.createElement("div");
+                pinyinCell.className = "pinyin-cell";
+
+                if (isChineseCharacter(ch) && i < pinyinParts.length) {
+                    pinyinCell.textContent = pinyinParts[i];
+                }
+
+                var cell = document.createElement("div");
+                cell.className = "tian-cell";
+
+                if ("，。！？、；：".indexOf(ch) >= 0) {
+                    cell.className += " punctuation-cell";
+                }
+
+                var diagonal1 = document.createElement("span");
+                diagonal1.className = "diagonal-1";
+
+                var diagonal2 = document.createElement("span");
+                diagonal2.className = "diagonal-2";
+
+                cell.appendChild(diagonal1);
+                cell.appendChild(diagonal2);
+                cell.appendChild(document.createTextNode(ch));
+
+                block.appendChild(pinyinCell);
+                block.appendChild(cell);
+
+                row.appendChild(block);
+                visibleIndex++;
+            }
+        }
+
+        function refreshTianGrid() {
+            if (!currentDiaryText) {
+                return;
+            }
+
+            renderTianGrid(currentDiaryText);
+            updatePreviewScale();
+        }
+
+        function isChineseCharacter(char) {
+            return /[\u3400-\u9fff]/.test(char);
+        }
+
+        function getPinyinParts(text) {
+            var result = [];
+
+            if (!text) {
+                return result;
+            }
+
+            if (window.pinyinPro && typeof window.pinyinPro.pinyin === "function") {
+                try {
+                    var pinyinResult = window.pinyinPro.pinyin(text, {
+                        type: "array",
+                        toneType: "symbol",
+                        nonZh: "consecutive"
+                    });
+
+                    if (Array.isArray(pinyinResult)) {
+                        return pinyinResult;
+                    }
+                } catch (e) {
+                }
+            }
+
+            for (var i = 0; i < text.length; i++) {
+                var ch = text.charAt(i);
+
+                if (isChineseCharacter(ch)) {
+                    result.push(getKnownPinyin(ch));
+                } else {
+                    result.push("");
+                }
+            }
+
+            return result;
+        }
+
+        function getKnownPinyin(char) {
+            var map = {
+                "一": "yī",
+                "二": "èr",
+                "三": "sān",
+                "四": "sì",
+                "五": "wǔ",
+                "六": "liù",
+                "七": "qī",
+                "八": "bā",
+                "九": "jiǔ",
+                "十": "shí",
+                "我": "wǒ",
+                "你": "nǐ",
+                "他": "tā",
+                "她": "tā",
+                "它": "tā",
+                "们": "men",
+                "的": "de",
+                "是": "shì",
+                "不": "bù",
+                "了": "le",
+                "在": "zài",
+                "有": "yǒu",
+                "和": "hé",
+                "爱": "ài",
+                "中": "zhōng",
+                "文": "wén",
+                "好": "hǎo",
+                "信": "xìn",
+                "男": "nán",
+                "女": "nǚ",
+                "号": "hào",
+                "妈": "mā",
+                "爸": "bà",
+                "哥": "gē",
+                "姐": "jiě",
+                "弟": "dì",
+                "妹": "mèi",
+                "家": "jiā",
+                "老": "lǎo",
+                "师": "shī",
+                "学": "xué",
+                "校": "xiào",
+                "生": "shēng",
+                "日": "rì",
+                "快": "kuài",
+                "乐": "lè",
+                "谢": "xiè",
+                "再": "zài",
+                "见": "jiàn",
+                "早": "zǎo",
+                "上": "shàng",
+                "晚": "wǎn",
+                "安": "ān",
+                "国": "guó",
+                "人": "rén",
+                "大": "dà",
+                "小": "xiǎo",
+                "多": "duō",
+                "少": "shǎo",
+                "天": "tiān",
+                "气": "qì",
+                "水": "shuǐ",
+                "火": "huǒ",
+                "山": "shān",
+                "月": "yuè",
+                "木": "mù",
+                "金": "jīn",
+                "土": "tǔ",
+                "车": "chē",
+                "书": "shū",
+                "笔": "bǐ",
+                "门": "mén",
+                "口": "kǒu",
+                "手": "shǒu",
+                "眼": "yǎn",
+                "耳": "ěr",
+                "心": "xīn",
+                "吃": "chī",
+                "喝": "hē",
+                "看": "kàn",
+                "说": "shuō",
+                "去": "qù",
+                "来": "lái",
+                "请": "qǐng",
+                "问": "wèn",
+                "什": "shén",
+                "么": "me",
+                "名": "míng",
+                "字": "zì",
+                "年": "nián",
+                "级": "jí",
+                "分": "fēn",
+                "数": "shù",
+                "期": "qī",
+                "姓": "xìng",
+                "今": "jīn",
+                "午": "wǔ",
+                "下": "xià",
+                "公": "gōng",
+                "园": "yuán",
+                "玩": "wán",
+                "蓝": "lán",
+                "风": "fēng",
+                "轻": "qīng",
+                "鸟": "niǎo",
+                "树": "shù",
+                "唱": "chàng",
+                "歌": "gē",
+                "花": "huā",
+                "里": "lǐ",
+                "很": "hěn",
+                "开": "kāi"
+            };
+
+            return map[char] || "";
+        }
+
+        showPinyin.addEventListener("change", refreshTianGrid);
+        window.addEventListener("resize", updatePreviewScale);
+        window.addEventListener("orientationchange", updatePreviewScale);
+
+        updatePreviewScale();
+    </script>
+</body>
+</html>
